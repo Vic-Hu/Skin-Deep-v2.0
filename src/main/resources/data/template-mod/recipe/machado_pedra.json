@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "F": "minecraft:iron_ingot",
+    "S": "minecraft:stone",
+    "G": "minecraft:stick"
+  },
+  "pattern": [
+    "FS ",
+    "SG ",
+    " G "
+  ],
+  "result": {
+    "id": "template-mod:machado_pedra",
+    "count": 1
+  }
+}
