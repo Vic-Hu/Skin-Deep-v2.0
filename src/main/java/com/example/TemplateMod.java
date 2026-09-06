@@ -1,5 +1,6 @@
 package com.example;
 
+import com.example.event.ModEvents;
 import com.example.item.ModItems;
 
 import net.fabricmc.api.ModInitializer;
@@ -25,6 +26,7 @@ public class TemplateMod implements ModInitializer {
 
 		LOGGER.info("Hello Fabric world!");
 		ModItems.registerModItems();
+		ModEvents.registerEvents();
 	}
 
 	public static Identifier id(String path) {

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "F": "minecraft:iron_ingot",
+    "M": "#minecraft:logs",
+    "G": "minecraft:stick"
+  },
+  "pattern": [
+    "FM ",
+    "MG ",
+    " G "
+  ],
+  "result": {
+    "id": "template-mod:machado",
+    "count": 1
+  }
+}

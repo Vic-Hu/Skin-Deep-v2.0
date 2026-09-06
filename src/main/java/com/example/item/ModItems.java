@@ -14,10 +14,35 @@ import net.minecraft.world.item.ToolMaterial;
 import java.util.function.Function;
 
 public class ModItems {
-    // Same attack damage/speed baseline as the vanilla wooden axe (6.0 damage, -3.2 speed).
+    // Same as ToolMaterial.WOOD but with 115 durability instead of 59.
+    private static final ToolMaterial MACHADO_MATERIAL = new ToolMaterial(
+            ToolMaterial.WOOD.incorrectBlocksForDrops(),
+            115,
+            ToolMaterial.WOOD.speed(),
+            ToolMaterial.WOOD.attackDamageBonus(),
+            ToolMaterial.WOOD.enchantmentValue(),
+            ToolMaterial.WOOD.repairItems());
+
+    // Tooltip stats: attack damage 5 (1 base + 4.0 here), attack speed 0.6 (4.0 base - 3.4 here).
     public static final Item MACHADO = registerItem(
             "machado",
-            properties -> new AxeItem(ToolMaterial.WOOD, 6.0F, -3.2F, properties),
+            properties -> new AxeItem(MACHADO_MATERIAL, 4.0F, -3.4F, properties),
+            new Item.Properties());
+
+    // Placeholder: same as ToolMaterial.STONE but with 180 durability instead of 131.
+    private static final ToolMaterial MACHADO_PEDRA_MATERIAL = new ToolMaterial(
+            ToolMaterial.STONE.incorrectBlocksForDrops(),
+            180,
+            ToolMaterial.STONE.speed(),
+            ToolMaterial.STONE.attackDamageBonus(),
+            ToolMaterial.STONE.enchantmentValue(),
+            ToolMaterial.STONE.repairItems());
+
+    // Tooltip stats: attack damage 7 (1 base + 1.0 material bonus + 5.0 here), attack speed 0.6 (4.0 base - 3.4 here).
+    // Still no crafting recipe yet.
+    public static final Item MACHADO_PEDRA = registerItem(
+            "machado_pedra",
+            properties -> new AxeItem(MACHADO_PEDRA_MATERIAL, 5.0F, -3.4F, properties),
             new Item.Properties());
 
     private static Item registerItem(String path, Item.Properties properties) {
@@ -33,6 +58,9 @@ public class ModItems {
 
     public static void registerModItems() {
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES)
-                .register(output -> output.accept(MACHADO));
+                .register(output -> {
+                    output.accept(MACHADO);
+                    output.accept(MACHADO_PEDRA);
+                });
     }
 }
