@@ -1,5 +1,7 @@
 {
   "item.template-mod.machado": "Machado de Madeira Robusto",
   "item.template-mod.machado_pedra": "Machado de Pedra Robusto",
-  "item.template-mod.machado_cobre": "Machado de Cobre Robusto"
+  "item.template-mod.machado_cobre": "Machado de Cobre Robusto",
+  "item.template-mod.machado_ferro": "Machado de Ferro Robusto",
+  "item.template-mod.machado_forca_rubi": "Machado de Força Rubi"
 }

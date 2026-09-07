@@ -61,6 +61,26 @@ public class ModItems {
             properties -> new AxeItem(MACHADO_COBRE_MATERIAL, 5.0F, -3.4F, properties),
             new Item.Properties());
 
+    // Placeholder: same as ToolMaterial.IRON but with 560 durability instead of 250.
+    private static final ToolMaterial MACHADO_FERRO_MATERIAL = new ToolMaterial(
+            ToolMaterial.IRON.incorrectBlocksForDrops(),
+            560,
+            ToolMaterial.IRON.speed(),
+            ToolMaterial.IRON.attackDamageBonus(),
+            ToolMaterial.IRON.enchantmentValue(),
+            ToolMaterial.IRON.repairItems());
+
+    // Tooltip stats: attack damage 7 (1 base + 2.0 material bonus + 4.0 here), attack speed 0.7 (4.0 base - 3.3 here).
+    public static final Item MACHADO_FERRO = registerItem(
+            "machado_ferro",
+            properties -> new AxeItem(MACHADO_FERRO_MATERIAL, 4.0F, -3.3F, properties),
+            new Item.Properties());
+
+    // Just exists for now: plain item, no axe behavior, no stats, no recipe.
+    public static final Item MACHADO_FORCA_RUBI = registerItem(
+            "machado_forca_rubi",
+            new Item.Properties());
+
     private static Item registerItem(String path, Item.Properties properties) {
         return registerItem(path, Item::new, properties);
     }
@@ -78,6 +98,8 @@ public class ModItems {
                     output.accept(MACHADO);
                     output.accept(MACHADO_PEDRA);
                     output.accept(MACHADO_COBRE);
+                    output.accept(MACHADO_FERRO);
+                    output.accept(MACHADO_FORCA_RUBI);
                 });
     }
 }
