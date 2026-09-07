@@ -20,6 +20,10 @@ public class ModEvents {
             if (player.getMainHandItem().getItem() == ModItems.MACHADO_PEDRA) {
                 Block.popResource(level, pos, new ItemStack(state.getBlock(), 2));
             }
+            // Machado de Cobre Robusto: chopping a log drops 4 total instead of 1 (3 extra on top of the normal drop).
+            if (player.getMainHandItem().getItem() == ModItems.MACHADO_COBRE) {
+                Block.popResource(level, pos, new ItemStack(state.getBlock(), 3));
+            }
         });
     }
 }

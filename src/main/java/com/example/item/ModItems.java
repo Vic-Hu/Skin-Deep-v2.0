@@ -45,6 +45,22 @@ public class ModItems {
             properties -> new AxeItem(MACHADO_PEDRA_MATERIAL, 5.0F, -3.4F, properties),
             new Item.Properties());
 
+    // Placeholder: same as ToolMaterial.COPPER but with 240 durability instead of 190.
+    private static final ToolMaterial MACHADO_COBRE_MATERIAL = new ToolMaterial(
+            ToolMaterial.COPPER.incorrectBlocksForDrops(),
+            240,
+            ToolMaterial.COPPER.speed(),
+            ToolMaterial.COPPER.attackDamageBonus(),
+            ToolMaterial.COPPER.enchantmentValue(),
+            ToolMaterial.COPPER.repairItems());
+
+    // Tooltip stats: attack damage 7 (1 base + 1.0 material bonus + 5.0 here), attack speed 0.6 (4.0 base - 3.4 here).
+    // Still no crafting recipe or special behavior yet.
+    public static final Item MACHADO_COBRE = registerItem(
+            "machado_cobre",
+            properties -> new AxeItem(MACHADO_COBRE_MATERIAL, 5.0F, -3.4F, properties),
+            new Item.Properties());
+
     private static Item registerItem(String path, Item.Properties properties) {
         return registerItem(path, Item::new, properties);
     }
@@ -61,6 +77,7 @@ public class ModItems {
                 .register(output -> {
                     output.accept(MACHADO);
                     output.accept(MACHADO_PEDRA);
+                    output.accept(MACHADO_COBRE);
                 });
     }
 }
