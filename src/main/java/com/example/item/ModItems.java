@@ -81,6 +81,11 @@ public class ModItems {
             "machado_forca_rubi",
             new Item.Properties());
 
+    // Just exists for now: plain item, no pickaxe behavior, no stats, no recipe.
+    public static final Item PICARETA_RADIOATIVA = registerItem(
+            "picareta_radioativa",
+            new Item.Properties());
+
     private static Item registerItem(String path, Item.Properties properties) {
         return registerItem(path, Item::new, properties);
     }
@@ -100,6 +105,7 @@ public class ModItems {
                     output.accept(MACHADO_COBRE);
                     output.accept(MACHADO_FERRO);
                     output.accept(MACHADO_FORCA_RUBI);
+                    output.accept(PICARETA_RADIOATIVA);
                 });
     }
 }
