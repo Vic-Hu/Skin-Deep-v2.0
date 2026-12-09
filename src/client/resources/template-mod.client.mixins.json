@@ -5,7 +5,9 @@
 	"client": [
 		"ExampleClientMixin",
 		"TitleScreenMixin",
-		"LivingEntityRendererMixin"
+		"LivingEntityRendererMixin",
+		"AvatarRendererMixin",
+		"ClientPacketListenerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
