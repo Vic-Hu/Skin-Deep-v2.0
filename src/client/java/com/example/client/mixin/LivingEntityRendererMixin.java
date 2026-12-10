@@ -1,6 +1,7 @@
 package com.example.client.mixin;
 
 import com.example.client.BlockBody;
+import com.example.client.Symbiote;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.player.PlayerModel;
@@ -29,9 +30,13 @@ public abstract class LivingEntityRendererMixin {
 	private static final String SUBMIT =
 		"submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V";
 
-	@Inject(at = @At("HEAD"), method = SUBMIT)
+	@Inject(at = @At("HEAD"), method = SUBMIT, cancellable = true)
 	private void skindeep$capturePose(LivingEntityRenderState state, PoseStack poseStack,
 			SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
+		if (state instanceof AvatarRenderState av && Symbiote.hidesAll(av.id)) {
+			ci.cancel(); // virou gosma: o modelo (e as camadas) nao sao desenhados
+			return;
+		}
 		BlockBody.captureEntityPose(poseStack);
 	}
 
@@ -44,6 +49,16 @@ public abstract class LivingEntityRendererMixin {
 	private void skindeep$submitModel(SubmitNodeCollector collector, Model model, Object state, PoseStack stack,
 			RenderType type, int light, int overlay, int tint, TextureAtlasSprite sprite, int outline,
 			ModelFeatureRenderer.CrumblingOverlay crumbling) {
+		if (state instanceof AvatarRenderState sy && Symbiote.affects(sy.id)) {
+			float a = Symbiote.bodyAlpha();
+			if (a <= 0.02f) {
+				return;
+			}
+			if (a < 0.99f) {
+				type = RenderTypes.entityTranslucent(sy.skin.body().texturePath());
+				tint = ARGB.multiply(tint, (Math.round(a * 255.0f) << 24) | 0xFFFFFF);
+			}
+		}
 		if (state instanceof AvatarRenderState avatar && model instanceof PlayerModel player
 				&& BlockBody.shouldReplace(avatar)) {
 			BlockBody.submitBody(avatar, player, stack, collector);

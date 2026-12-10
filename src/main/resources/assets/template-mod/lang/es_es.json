@@ -1,4 +1,7 @@
 {
+	"key.template-mod.toggle_cube": "Convertirse en cubo",
+	"message.template-mod.need_blocks": "Conviértete en bloques primero para ser baba",
+	"key.template-mod.toggle_symbiote": "Convertirse en baba viva (Simbionte)",
 	"key.template-mod.toggle_blocks": "Transformar cuerpo en bloques",
 	"key.category.template-mod.skin_deep": "Skin Deep",
 	"message.template-mod.hint_on": "Pulsa [%s] para convertirte en bloquecitos",

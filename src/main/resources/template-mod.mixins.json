@@ -5,7 +5,8 @@
 	"mixins": [
 		"ExampleMixin",
 		"AbstractArrowMixin",
-		"BlockStateCollisionMixin"
+		"BlockStateCollisionMixin",
+		"PlayerDimensionsMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

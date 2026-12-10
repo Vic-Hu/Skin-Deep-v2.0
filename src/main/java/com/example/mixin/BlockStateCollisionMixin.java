@@ -28,9 +28,10 @@ public abstract class BlockStateCollisionMixin {
 	private void skindeep$passThroughBars(BlockGetter level, BlockPos pos, CollisionContext context,
 		CallbackInfoReturnable<VoxelShape> cir) {
 		if (context instanceof EntityCollisionContext ecc && ecc.getEntity() instanceof Player player
-			&& SkinDeepState.isTransformed(player.getUUID())) {
+			&& (SkinDeepState.isTransformed(player.getUUID()) || SkinDeepState.isSymbiote(player.getUUID()))) {
 			Block block = getBlock();
-			if ((block instanceof FenceBlock || block instanceof IronBarsBlock) && SkinDeepState.isPassable(level, pos)) {
+			if ((block instanceof FenceBlock || block instanceof IronBarsBlock) && (SkinDeepState.isSymbiote(player.getUUID())
+				? SkinDeepState.isBarrierBlock(block) : SkinDeepState.isPassable(level, pos))) {
 				cir.setReturnValue(Shapes.empty());
 			}
 		}

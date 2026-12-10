@@ -11,7 +11,37 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class SkinDeepState {
 	private static final Set<UUID> TRANSFORMED = ConcurrentHashMap.newKeySet();
 
+	private static final Set<UUID> SYMBIOTE = ConcurrentHashMap.newKeySet();
+
+	private static final Set<UUID> CUBE = ConcurrentHashMap.newKeySet();
+
+	/** Jogador transformado no cubo (tecla V): hitbox pequena, velocidade menor. */
+	public static void setCube(UUID player, boolean on) {
+		if (on) {
+			CUBE.add(player);
+		} else {
+			CUBE.remove(player);
+		}
+	}
+
+	public static boolean isCube(UUID player) {
+		return CUBE.contains(player);
+	}
+
 	private SkinDeepState() {}
+
+	/** Jogador transformado na gosma (Symbiote): o servidor encolhe a hitbox e reduz a velocidade. */
+	public static void setSymbiote(UUID player, boolean on) {
+		if (on) {
+			SYMBIOTE.add(player);
+		} else {
+			SYMBIOTE.remove(player);
+		}
+	}
+
+	public static boolean isSymbiote(UUID player) {
+		return SYMBIOTE.contains(player);
+	}
 
 	public static void set(UUID player, boolean transformed) {
 		if (transformed) {
@@ -23,6 +53,11 @@ public final class SkinDeepState {
 
 	public static boolean isTransformed(UUID player) {
 		return TRANSFORMED.contains(player);
+	}
+
+	/** Cerca ou barras (nao paineis de vidro): a gosma pequena passa por qualquer uma, mesmo de 1 bloco. */
+	public static boolean isBarrierBlock(net.minecraft.world.level.block.Block b) {
+		return isBarrier(b);
 	}
 
 	private static boolean isBarrier(net.minecraft.world.level.block.Block b) {

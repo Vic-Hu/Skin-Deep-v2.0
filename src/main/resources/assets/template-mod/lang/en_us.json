@@ -1,4 +1,7 @@
 {
+	"key.template-mod.toggle_cube": "Become a cube",
+	"message.template-mod.need_blocks": "Turn into blocks first to become goo",
+	"key.template-mod.toggle_symbiote": "Become living goo (Symbiote)",
 	"key.template-mod.toggle_blocks": "Transform body into blocks",
 	"key.category.template-mod.skin_deep": "Skin Deep",
 	"message.template-mod.hint_on": "Press [%s] to turn into little blocks",

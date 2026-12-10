@@ -1,4 +1,7 @@
 {
+	"key.template-mod.toggle_cube": "Virar um cubo",
+	"message.template-mod.need_blocks": "Vira bloquinhos primeiro para virares gosma",
+	"key.template-mod.toggle_symbiote": "Virar gosma viva (Simbionte)",
 	"key.template-mod.toggle_blocks": "Transformar corpo em blocos",
 	"key.category.template-mod.skin_deep": "Skin Deep",
 	"message.template-mod.hint_on": "Carrega em [%s] para virares bloquinhos",

@@ -77,6 +77,10 @@ public final class BlockBody {
 	// ---------------------------------------------------------------- estado
 
 	private static List<Cube> cubesOf(Minecraft mc) {
+		return sourceCubes(mc);
+	}
+
+	static List<Cube> sourceCubes(Minecraft mc) {
 		return mc.player != null && mc.player.getSkin().model() == PlayerModelType.SLIM ? SLIM : WIDE;
 	}
 
@@ -140,6 +144,18 @@ public final class BlockBody {
 		return hiding ? 0.0f : 1.0f - smooth(progress / 0.7f);
 	}
 
+	/** Corpo de bloquinhos pausado: o jogador virou gosma (Symbiote), que desenha os proprios bloquinhos. */
+	private static boolean suspended = false;
+
+	public static void setSuspended(boolean s) {
+		suspended = s;
+	}
+
+	/** Montado por inteiro (pronto para virar gosma). */
+	public static boolean isAssembled() {
+		return active && progress >= 0.95f && !boatTarget && !hiding && !suspended;
+	}
+
 	public static boolean isActive() {
 		return active;
 	}
@@ -159,7 +175,7 @@ public final class BlockBody {
 	/** Desenha os bloquinhos presos ao corpo (seguindo a pose do modelo) e os que estao voando de volta. */
 	public static void submitBody(AvatarRenderState state, PlayerModel model, PoseStack stack,
 			SubmitNodeCollector collector) {
-		if (hiding) {
+		if (hiding || suspended) {
 			return; // jogador morto: so ficam os bloquinhos espalhados no mundo
 		}
 		model.setupAnim(state); // pose completa, com todas as animacoes
@@ -777,7 +793,7 @@ public final class BlockBody {
 	 */
 	public static void tickFall(Minecraft mc) {
 		LocalPlayer player = mc.player;
-		boolean assembled = player != null && active && progress >= 0.95f && !boatTarget && !hiding;
+		boolean assembled = player != null && active && progress >= 0.95f && !boatTarget && !hiding && !suspended;
 		if (!assembled) {
 			wasInAir = false;
 			fallPeak = 0.0f;
