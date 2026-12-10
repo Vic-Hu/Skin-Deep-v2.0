@@ -30,7 +30,6 @@ public class TemplateModClient implements ClientModInitializer {
 			BlockBody.tickBoat(client);
 			BlockBody.syncState(client);
 			BlockBody.tickFall(client);
-			BlockBody.tickPass(client);
 		});
 	}
 }

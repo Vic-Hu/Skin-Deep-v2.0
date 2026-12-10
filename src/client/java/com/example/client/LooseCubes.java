@@ -55,7 +55,6 @@ final class LooseCubes {
 	private static final int MODE_SHATTER = 1;
 	private static final int MODE_DEATH = 2;
 	private static final int MODE_BLAST = 3;
-	private static final int MODE_FLOAT = 4;
 
 	private static final Random RNG = new Random();
 
@@ -74,7 +73,6 @@ final class LooseCubes {
 	private static boolean[] fresh = new boolean[0];
 	private static boolean[] gone = new boolean[0];
 	private static boolean[] hit = new boolean[0];
-	private static boolean[] floating = new boolean[0];
 	private static double blastX, blastY, blastZ;
 	private static float[] breakSev = new float[0];
 	private static int[] breakMode = new int[0];
@@ -171,7 +169,6 @@ final class LooseCubes {
 		java.util.Arrays.fill(flightDur, FLIGHT);
 		gone = new boolean[n];
 		hit = new boolean[n];
-		floating = new boolean[n];
 		breakSev = new float[n];
 		breakMode = new int[n];
 		light = new int[n];
@@ -215,7 +212,6 @@ final class LooseCubes {
 		double az = mc.player.getZ();
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		for (int i = 0; i < n; i++) {
-			unfloat(i);
 			Cube c = cubes.get(i);
 			long backAt = now + (long) ((0.3f + c.delay() * 1.6f) * 1.0e9f);
 
@@ -271,7 +267,6 @@ final class LooseCubes {
 		tex = mc.player.getSkin().body().texturePath();
 		long now = System.nanoTime();
 		for (int i = 0; i < n; i++) {
-			unfloat(i);
 			Cube c = cubes.get(i);
 			if (fresh[i] && !flightRec[i]) { // ainda nem tinha aparecido
 				gone[i] = true;
@@ -302,7 +297,6 @@ final class LooseCubes {
 		tex = mc.player.getSkin().body().texturePath();
 		long now = System.nanoTime();
 		for (int i = 0; i < n; i++) {
-			unfloat(i);
 			if (looseSince[i] == 0L || flightRec[i]) {
 			if (fresh[i] && !flightRec[i]) { // ainda nem tinha aparecido
 				gone[i] = true;
@@ -430,55 +424,6 @@ final class LooseCubes {
 		return sinkY;
 	}
 
-	/** Passando por cerca/grade: o corpo todo se desfaz em bloquinhos que ficam soltos ate {@link #reassemble}. */
-	static void dissolve(Minecraft mc, List<Cube> cubes) {
-		if (mc.player == null) {
-			return;
-		}
-		ensure(cubes);
-		assignRibbons(cubes);
-		trail.clear();
-		double yaw = Math.toRadians(mc.player.yBodyRot);
-		dirX = (float) -Math.sin(yaw);
-		dirZ = (float) Math.cos(yaw);
-		tex = mc.player.getSkin().body().texturePath();
-		long now = System.nanoTime();
-		java.util.Arrays.fill(hit, false);
-		for (int i = 0; i < n; i++) {
-			if (looseSince[i] != 0L) {
-				continue;
-			}
-			hit[i] = true;
-			breakAt[i] = now + (long) (RNG.nextFloat() * 0.12f * 1.0e9f);
-			breakMode[i] = MODE_FLOAT;
-			floating[i] = true;
-			flightDur[i] = FLIGHT;
-			breakSev[i] = 0.1f;
-			returnAt[i] = now + 120_000_000_000L; // so volta quando mandarem
-		}
-	}
-
-	/** Atravessou: os bloquinhos soltos voam de volta ao corpo (de baixo para cima) em {@code span} segundos. */
-	static void reassemble(List<Cube> cubes, float span) {
-		if (cubes != list) {
-			return;
-		}
-		long now = System.nanoTime();
-		for (int i = 0; i < n; i++) {
-			if (!hit[i] || gone[i] || fresh[i] || flightRec[i]) {
-				continue;
-			}
-			if (looseSince[i] == 0L) { // ainda nem tinha soltado: fica no corpo
-				breakAt[i] = 0L;
-				returnAt[i] = 0L;
-				continue;
-			}
-			floating[i] = false;
-			float order = Math.min(cubes.get(i).cy() / 32.0f, 1.0f);
-			returnAt[i] = now + (long) ((order * span + RNG.nextFloat() * 0.1f) * 1.0e9f);
-		}
-	}
-
 	// ---------------------------------------------------------------- simulacao
 
 	/** Quebra o bloquinho i em K pecas na posicao dele no corpo (aproximada pela pose parada do jogador). */
@@ -505,17 +450,6 @@ final class LooseCubes {
 			double ground = BlockBody.groundHeight(mc, pos, x, y + 0.5, z);
 			place(p, x, y, z, ground);
 
-			if (mode == MODE_FLOAT) { // fica flutuando onde esta, sem cair
-				vx[p] = 0.0f;
-				vy[p] = 0.0f;
-				vz[p] = 0.0f;
-				randomSpin(p, 1.5f);
-				if (j == 0) {
-					pos.set(Math.floor(x), Math.floor(ground + 0.5), Math.floor(z));
-					light[i] = LightCoordsUtil.getLightCoords(mc.level, pos);
-				}
-				continue;
-			}
 			if (mode == MODE_BLAST) { // para longe do centro da explosao
 				double ddx = x - blastX;
 				double ddy = y - blastY;
@@ -591,8 +525,6 @@ final class LooseCubes {
 		float dt = lastNanos == 0L ? 0.0f : Math.min((now - lastNanos) / 1.0e9f, 0.05f);
 		lastNanos = now;
 
-		updateDir(mc);
-		updateTrail(mc);
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		Quaternionf q = new Quaternionf();
 		Quaternionf dq = new Quaternionf();
@@ -633,204 +565,12 @@ final class LooseCubes {
 				gone[i] = true;
 				continue;
 			}
-			if (floating[i]) {
-				if (fadeAt[i] != 0L || mc.player == null) {
-					unfloat(i);
-				} else {
-					floatStep(mc, i, dt, now);
-					continue;
-				}
-			}
 			if (dt > 0.0f) {
 				float r = 0.5f * PIECE_PX * list.get(i).scale() * WORLD_PX;
 				for (int j = 0; j < K; j++) {
 					stepPiece(mc, pos, q, dq, i * K + j, dt, r);
 				}
 			}
-		}
-	}
-
-	private static void unfloat(int i) {
-		if (floating[i]) {
-			floating[i] = false;
-			for (int j = 0; j < K; j++) {
-				sleeping[i * K + j] = false;
-			}
-		}
-	}
-
-	/** Direcao (horizontal) para onde o jogador esta indo; as fitas ficam para tras dela. */
-	private static float dirX = 0.0f;
-	private static float dirZ = 1.0f;
-	private static int[] group = new int[0];
-	private static float[] rankT = new float[0];
-	/** Comprimento da fita (blocos) e raio dela (grossura). */
-	private static final float RIBBON_LEN = 0.9f;
-	/** Fracao dos bloquinhos do corpo que a chama carrega; os outros ficam escondidos e voltam junto. */
-	private static final double RIBBON_SHARE = 0.2;
-	private static final float RIBBON_RADIUS = 0.26f;
-
-	/** Ordem na fita: a cabeca vai na frente, os pes no fim da fita. */
-	private static void assignRibbons(List<Cube> cubes) {
-		if (rankT.length != n) {
-			rankT = new float[n];
-		}
-		java.util.List<Integer> order = new java.util.ArrayList<>();
-		for (int i = 0; i < n; i++) {
-			rankT[i] = -1.0f; // nao vai na chama (fica escondido junto do jogador)
-			if ((i * 0.6180339) % 1.0 < RIBBON_SHARE) {
-				order.add(i);
-			}
-		}
-		order.sort((a, b) -> Float.compare(cubes.get(b).cy(), cubes.get(a).cy()));
-		for (int r = 0; r < order.size(); r++) {
-			rankT[order.get(r)] = order.size() <= 1 ? 0.0f : r / (float) (order.size() - 1);
-		}
-	}
-
-	private static void updateDir(Minecraft mc) {
-		if (mc.player == null) {
-			return;
-		}
-		Vec3 d = mc.player.getDeltaMovement();
-		double s = Math.hypot(d.x, d.z);
-		if (s > 0.03) {
-			dirX += (float) (d.x / s - dirX) * 0.4f;
-			dirZ += (float) (d.z / s - dirZ) * 0.4f;
-		}
-		float l = (float) Math.hypot(dirX, dirZ);
-		if (l < 1.0e-3f) {
-			dirX = 0.0f;
-			dirZ = 1.0f;
-		} else {
-			dirX /= l;
-			dirZ /= l;
-		}
-	}
-
-	private static final int TRAIL_SAMPLES = 48;
-	private static final java.util.ArrayList<double[]> trail = new java.util.ArrayList<>();
-	private static final double[] trX = new double[TRAIL_SAMPLES];
-	private static final double[] trY = new double[TRAIL_SAMPLES];
-	private static final double[] trZ = new double[TRAIL_SAMPLES];
-
-	/** Guarda por onde o jogador passou e amostra esse caminho: a chama segue o mesmo caminho dele. */
-	private static void updateTrail(Minecraft mc) {
-		if (mc.player == null) {
-			return;
-		}
-		double ox = mc.player.getX();
-		double oy = mc.player.getY() + 1.0;
-		double oz = mc.player.getZ();
-		if (trail.isEmpty() || dist3(trail.get(0), ox, oy, oz) > 0.05) {
-			trail.add(0, new double[] {ox, oy, oz});
-		}
-		double len = 0.0;
-		double lx = ox, ly = oy, lz = oz;
-		for (int m = 0; m < trail.size(); m++) {
-			double[] pt = trail.get(m);
-			len += dist3(pt, lx, ly, lz);
-			lx = pt[0];
-			ly = pt[1];
-			lz = pt[2];
-			if (len > RIBBON_LEN + 0.5) {
-				while (trail.size() > m + 1) {
-					trail.remove(trail.size() - 1);
-				}
-				break;
-			}
-		}
-		double cx = ox, cy = oy, cz = oz;
-		double acc = 0.0;
-		int m = 0;
-		for (int k = 0; k < TRAIL_SAMPLES; k++) {
-			double target = k * RIBBON_LEN / (TRAIL_SAMPLES - 1);
-			boolean found = false;
-			while (m < trail.size()) {
-				double[] pt = trail.get(m);
-				double seg = dist3(pt, cx, cy, cz);
-				if (acc + seg >= target && seg > 1.0e-9) {
-					double f = (target - acc) / seg;
-					trX[k] = cx + (pt[0] - cx) * f;
-					trY[k] = cy + (pt[1] - cy) * f;
-					trZ[k] = cz + (pt[2] - cz) * f;
-					found = true;
-					break;
-				}
-				acc += seg;
-				cx = pt[0];
-				cy = pt[1];
-				cz = pt[2];
-				m++;
-			}
-			if (!found) { // o caminho acabou: o resto fica juntinho atras, como a cauda de uma chama
-				double rest = (target - acc) * 0.3;
-				trX[k] = cx - dirX * rest;
-				trY[k] = cy;
-				trZ[k] = cz - dirZ * rest;
-			}
-		}
-	}
-
-	private static double dist3(double[] p, double x, double y, double z) {
-		return Math.sqrt((p[0] - x) * (p[0] - x) + (p[1] - y) * (p[1] - y) + (p[2] - z) * (p[2] - z));
-	}
-
-	/**
-	 * O corpo vira uma chama gordinha e solta de bloquinhos: segue o caminho do jogador, larga na cabeca e
-	 * afina na ponta, ondulando e subindo de leve como fogo. Quem controla e o jogador.
-	 */
-	private static void floatStep(Minecraft mc, int i, float dt, long now) {
-		float t = rankT[i];
-		double time = now / 1.0e9;
-		if (t < 0.0f) { // escondido: junto do jogador
-			float h = 1.0f - (float) Math.exp(-12.0f * dt);
-			for (int j = 0; j < K; j++) {
-				int p = i * K + j;
-				px[p] += (mc.player.getX() - px[p]) * h;
-				py[p] += (mc.player.getY() + 1.0 - py[p]) * h;
-				pz[p] += (mc.player.getZ() - pz[p]) * h;
-			}
-			return;
-		}
-		double fi = t * (TRAIL_SAMPLES - 1);
-		int k0 = Math.min((int) fi, TRAIL_SAMPLES - 2);
-		double fr = fi - k0;
-		double bx = trX[k0] + (trX[k0 + 1] - trX[k0]) * fr;
-		double by = trY[k0] + (trY[k0 + 1] - trY[k0]) * fr;
-		double bz = trZ[k0] + (trZ[k0 + 1] - trZ[k0]) * fr;
-		double lx = -dirZ;
-		double lz = dirX;
-		double radius = RIBBON_RADIUS * Math.pow(Math.sin(Math.PI * (0.04 + 0.92 * t)), 0.75) + 0.03;
-		double wob = Math.sin(time * 6.0 - t * 7.0) * 0.03 * (0.3 + t);
-		double flick = Math.sin(time * 8.0 - t * 5.0 + 1.3) * 0.02 * (0.3 + t);
-		bx += lx * wob;
-		bz += lz * wob;
-		by += flick + t * 0.22; // sobe de leve para a ponta, como chama
-		float a = 1.0f - (float) Math.exp(-14.0f * dt);
-		Quaternionf q = new Quaternionf();
-		Quaternionf dq = new Quaternionf();
-		for (int j = 0; j < K; j++) {
-			int p = i * K + j;
-			double ang = i * 2.399963 + j * 1.5708 + time * 1.5;
-			double rad = radius * Math.sqrt(((i * 0.618034 + j * 0.25) % 1.0));
-			double tx = bx + lx * Math.cos(ang) * rad;
-			double ty = by + Math.sin(ang) * rad;
-			double tz = bz + lz * Math.cos(ang) * rad;
-			px[p] += (tx - px[p]) * a;
-			py[p] += (ty - py[p]) * a;
-			pz[p] += (tz - pz[p]) * a;
-			q.set(qx[p], qy[p], qz[p], qw[p]);
-			float w = (float) Math.sqrt(wx[p] * wx[p] + wy[p] * wy[p] + wz[p] * wz[p]);
-			if (w > 1.0e-3f) {
-				dq.rotationAxis(w * dt * 2.0f, wx[p] / w, wy[p] / w, wz[p] / w);
-				dq.mul(q, q);
-			}
-			q.normalize();
-			qx[p] = q.x;
-			qy[p] = q.y;
-			qz[p] = q.z;
-			qw[p] = q.w;
 		}
 	}
 
@@ -930,7 +670,7 @@ final class LooseCubes {
 			Matrix4f m = new Matrix4f();
 			Quaternionf q = new Quaternionf();
 			for (int i = 0; i < n; i++) {
-				if (gone[i] || looseSince[i] == 0L || flightRec[i] || fresh[i] || (floating[i] && rankT[i] < 0.0f)) {
+				if (gone[i] || looseSince[i] == 0L || flightRec[i] || fresh[i]) {
 					continue;
 				}
 				Cube c = list.get(i);

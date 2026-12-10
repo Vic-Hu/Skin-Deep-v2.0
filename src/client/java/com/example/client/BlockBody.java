@@ -8,6 +8,7 @@ import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.material.FluidState;
@@ -171,6 +172,25 @@ public final class BlockBody {
 
 		simulateLag(cubes);
 		final List<Hit> arrowHits = findArrowHits(Minecraft.getInstance(), age - (float) Math.floor(age), entity, ex, ey, ez);
+		// Cerca/grade por perto: o corpo se divide em volta dos postes.
+		final Minecraft mcNow = Minecraft.getInstance();
+		final List<Post> posts = findPosts(mcNow, entity, ex, ey, ez);
+		if (mcNow.player != null) {
+			Vec3 mv = mcNow.player.getDeltaMovement();
+			double sp = Math.hypot(mv.x, mv.z);
+			if (sp > 0.03) {
+				splitDirX = (float) (mv.x / sp);
+				splitDirZ = (float) (mv.z / sp);
+			} else {
+				double yaw = Math.toRadians(mcNow.player.yBodyRot);
+				splitDirX = (float) -Math.sin(yaw);
+				splitDirZ = (float) Math.cos(yaw);
+			}
+		}
+		final Vector3f dirR = entity.transformDirection(new Vector3f(splitDirX, 0.0f, splitDirZ)).normalize();
+		final Vector3f upR = entity.transformDirection(new Vector3f(0.0f, 1.0f, 0.0f)).normalize();
+		final Vector3f latR = new Vector3f(dirR).cross(upR).normalize();
+		final float splitScale = entity.transformDirection(new Vector3f(1.0f, 0.0f, 0.0f)).length();
 		final float bp = boatProg;
 		final float partial = age - (float) Math.floor(age);
 		final float boatYawRad = (float) Math.toRadians(boatYawPrev + (boatYaw - boatYawPrev) * partial);
@@ -272,6 +292,10 @@ public final class BlockBody {
 				// Flecha vindo: abre um buraco no corpo por onde ela vai passar.
 				if (!arrowHits.isEmpty() && eb <= 0.0f) {
 					openForArrows(arrowHits, pb, qBody, qSpin, c);
+				}
+
+				if (!posts.isEmpty() && eb <= 0.0f) {
+					splitAroundPosts(posts, dirR, latR, upR, splitScale, pb, qBody, qSpin, c);
 				}
 
 				// Voltando ao corpo: as pecas soltas voam ate aqui, encolhendo, enquanto o bloquinho cresce.
@@ -816,42 +840,74 @@ public final class BlockBody {
 		LooseCubes.shatter(mc, cubesOf(mc), sev, shatterAffectY(sev), shatterHold(sev), SH_SPAN);
 	}
 
-	private static boolean passActive = false;
-	private static long passLastTouch = 0L;
 
-	/** Todo tick: ao passar por cerca ou grade o corpo se desfaz, atravessa e se reconstroi do outro lado. */
-	public static void tickPass(Minecraft mc) {
-		LocalPlayer player = mc.player;
-		boolean assembled = player != null && mc.level != null && active && progress >= 0.95f && !boatTarget
-			&& !hiding;
-		if (!assembled) {
-			passActive = false;
-			return;
+	// ------------------------------------------------- cerca / grade: o corpo se divide
+
+	/** Poste de cerca ou grade perto do jogador, no espaco de render: base, meia-largura e altura. */
+	private record Post(Vector3f base, float half, float height) {}
+
+	private static float splitDirX = 0.0f;
+	private static float splitDirZ = 1.0f;
+
+	/** Postes passaveis (cerca/grade com 2 blocos de altura) por perto, no espaco de render. */
+	private static List<Post> findPosts(Minecraft mc, Matrix4f entity, double ex, double ey, double ez) {
+		List<Post> out = new ArrayList<>();
+		if (mc.player == null || mc.level == null) {
+			return out;
 		}
-		AABB box = player.getBoundingBox().inflate(0.12, 0.0, 0.12);
-		boolean touching = false;
+		float scale = entity.transformDirection(new Vector3f(1.0f, 0.0f, 0.0f)).length();
+		int bx = (int) Math.floor(ex);
+		int by = (int) Math.floor(ey);
+		int bz = (int) Math.floor(ez);
 		BlockPos.MutableBlockPos bp = new BlockPos.MutableBlockPos();
-		search:
-		for (int x = (int) Math.floor(box.minX); x <= (int) Math.floor(box.maxX); x++) {
-			for (int y = (int) Math.floor(box.minY); y <= (int) Math.floor(box.maxY); y++) {
-				for (int z = (int) Math.floor(box.minZ); z <= (int) Math.floor(box.maxZ); z++) {
-					if (SkinDeepState.isPassable(mc.level, bp.set(x, y, z))) {
-						touching = true;
-						break search;
+		for (int x = bx - 2; x <= bx + 2; x++) {
+			for (int y = by - 1; y <= by + 2; y++) {
+				for (int z = bz - 2; z <= bz + 2; z++) {
+					bp.set(x, y, z);
+					if (!SkinDeepState.isPassable(mc.level, bp)) {
+						continue;
 					}
+					boolean fence = mc.level.getBlockState(bp).getBlock() instanceof FenceBlock;
+					Vector3f base = new Vector3f();
+					entity.transformPosition((float) (x + 0.5 - ex), (float) (y - ey), (float) (z + 0.5 - ez), base);
+					out.add(new Post(base, (fence ? 0.125f : 0.0625f) * scale, (fence ? 1.5f : 1.0f) * scale));
 				}
 			}
 		}
-		long now = System.nanoTime();
-		if (touching) {
-			passLastTouch = now;
-			if (!passActive) {
-				passActive = true;
-				LooseCubes.dissolve(mc, cubesOf(mc));
+		return out;
+	}
+
+	/**
+	 * O corpo continua do mesmo tamanho e com as animacoes, mas quando um poste esta no caminho os bloquinhos
+	 * perto dele escorrem para um lado ou para o outro (abrindo uma passagem que comeca um pouco antes) e se
+	 * juntam de novo depois. Assim ele passa pelas aberturas em volta do poste.
+	 */
+	private static void splitAroundPosts(List<Post> posts, Vector3f dirR, Vector3f latR, Vector3f upR, float scale,
+			Vector3f pb, Quaternionf qBody, Quaternionf tmp, Cube c) {
+		for (Post p : posts) {
+			float rx = pb.x - p.base.x;
+			float ry = pb.y - p.base.y;
+			float rz = pb.z - p.base.z;
+			float h = rx * upR.x + ry * upR.y + rz * upR.z;
+			if (h < -0.1f * scale || h > p.height + 0.1f * scale) {
+				continue;
 			}
-		} else if (passActive && now - passLastTouch > 60_000_000L) {
-			passActive = false;
-			LooseCubes.reassemble(cubesOf(mc), 0.4f);
+			float along = rx * dirR.x + ry * dirR.y + rz * dirR.z;
+			float lat = rx * latR.x + ry * latR.y + rz * latR.z;
+			float reach = 0.5f * scale;
+			if (Math.abs(along) >= reach) {
+				continue;
+			}
+			float near = 1.0f - Math.abs(along) / reach;
+			float gap = p.half + (0.05f + 0.17f * smooth(near)) * scale; // abre mais perto do poste
+			if (Math.abs(lat) >= gap) {
+				continue;
+			}
+			float side = Math.abs(lat) > 1.0e-4f ? Math.signum(lat) : (c.jx >= 0.0f ? 1.0f : -1.0f);
+			float push = side * gap - lat;
+			pb.add(latR.x * push, latR.y * push, latR.z * push);
+			float spin = Math.abs(push) / scale * 2.0f;
+			qBody.mul(tmp.identity().rotateXYZ(c.rx * spin, c.ry * spin, c.rz * spin));
 		}
 	}
 
