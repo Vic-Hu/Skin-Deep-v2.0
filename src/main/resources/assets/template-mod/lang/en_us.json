@@ -1,4 +1,6 @@
 {
 	"key.template-mod.toggle_blocks": "Transform body into blocks",
-	"key.category.template-mod.skin_deep": "Skin Deep"
+	"key.category.template-mod.skin_deep": "Skin Deep",
+	"message.template-mod.hint_on": "Press [%s] to turn into little blocks",
+	"message.template-mod.hint_off": "Press [%s] again to go back to normal"
 }

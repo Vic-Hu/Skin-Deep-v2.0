@@ -1,0 +1,6 @@
+{
+	"key.template-mod.toggle_blocks": "Transformar corpo em blocos",
+	"key.category.template-mod.skin_deep": "Skin Deep",
+	"message.template-mod.hint_on": "Aperte [%s] para virar bloquinhos",
+	"message.template-mod.hint_off": "Aperte [%s] novamente para voltar ao normal"
+}

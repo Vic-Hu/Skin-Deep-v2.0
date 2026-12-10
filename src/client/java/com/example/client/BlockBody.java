@@ -140,6 +140,10 @@ public final class BlockBody {
 		return hiding ? 0.0f : 1.0f - smooth(progress / 0.7f);
 	}
 
+	public static boolean isActive() {
+		return active;
+	}
+
 	public static boolean handActive() {
 		update();
 		return progress >= HAND_START;

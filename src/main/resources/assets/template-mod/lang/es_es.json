@@ -1,0 +1,6 @@
+{
+	"key.template-mod.toggle_blocks": "Transformar cuerpo en bloques",
+	"key.category.template-mod.skin_deep": "Skin Deep",
+	"message.template-mod.hint_on": "Pulsa [%s] para convertirte en bloquecitos",
+	"message.template-mod.hint_off": "Pulsa [%s] de nuevo para volver a la normalidad"
+}
